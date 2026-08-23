@@ -63,10 +63,18 @@ function getS3Client() {
   });
 }
 
+let warnedAboutLocalStorageInProd = false;
+
 /** Prefer Vercel Blob, then S3-compatible storage; local disk is development-only. */
 export function getStorageBackend(): StorageBackend {
   if (blobConfigured()) return "vercel-blob";
   if (s3Configured()) return "s3";
+  if (process.env.NODE_ENV === "production" && !warnedAboutLocalStorageInProd) {
+    warnedAboutLocalStorageInProd = true;
+    console.warn(
+      "[object-storage] No BLOB_READ_WRITE_TOKEN or S3_* credentials set — falling back to local disk storage in production. Media uploads (e.g. inbound WhatsApp images) will fail or be lost on redeploy. Set BLOB_READ_WRITE_TOKEN or the S3_* variables.",
+    );
+  }
   return "local";
 }
 

@@ -71,13 +71,12 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
 
   const conversationSummary = decryptPii(conversation.summary);
   if (conversationSummary) {
+    // User-role only: an appended assistant turn here would leave claudeMessages
+    // ending on "assistant" (and the model call below failing) whenever `history`
+    // turns out to contain no eligible messages after it.
     claudeMessages.push({
       role: "user",
-      content: `Earlier conversation summary: ${conversationSummary}`,
-    });
-    claudeMessages.push({
-      role: "assistant",
-      content: "Understood. I will use tools for any factual claim.",
+      content: `Earlier conversation summary: ${conversationSummary}\nUnderstood — use tools for any factual claim.`,
     });
   }
 
@@ -97,14 +96,13 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
   const latestInboundText = decryptPii(latestInbound?.content) ?? (latestInbound?.attachments.length ? `[Customer sent ${latestInbound.attachments.map((item) => item.mediaType).join(", ")}]` : null);
   const unreadableAttachment = latestInbound?.attachments.find((item) => item.status !== "READY");
   const hint = conversation.misunderstandingCount >= MISUNDERSTANDING_TURN_THRESHOLD - 1 ? "repeated_misunderstanding" : latestInboundText ? matchEscalationHint(latestInboundText) : null;
+  // Only a user-role turn — an appended assistant turn would leave claudeMessages
+  // ending on "assistant" whenever we fall through to client.messages.create below
+  // (soft hints, or a hard reason whose rule is disabled), which Claude rejects.
   if (hint) {
     claudeMessages.push({
       role: "user",
       content: `System hint: the latest customer message strongly matches escalation reason_code "${hint}". If still applicable, call escalate_to_owner with that reason_code. Do not invent facts.`,
-    });
-    claudeMessages.push({
-      role: "assistant",
-      content: "Understood. I will escalate with the matching reason_code if the request still requires an owner decision.",
     });
   }
 
