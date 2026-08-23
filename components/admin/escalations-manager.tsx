@@ -40,6 +40,24 @@ export function EscalationsManager({ escalations }: { escalations: EscalationRow
     router.refresh();
   }
 
+  async function dismiss(escalationId: string) {
+    if (!window.confirm("Close this escalation without sending anything to the customer?")) return;
+    setBusyId(escalationId);
+    setError(null);
+    const res = await fetch("/api/admin/escalations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ escalationId, dismiss: true }),
+    });
+    const body = await res.json();
+    setBusyId(null);
+    if (!res.ok) {
+      setError(body.error ?? "Could not dismiss escalation");
+      return;
+    }
+    router.refresh();
+  }
+
   if (escalations.length === 0) {
     return (
       <p className="mt-4 text-muted">
@@ -76,14 +94,24 @@ export function EscalationsManager({ escalations }: { escalations: EscalationRow
                   setReplyById((current) => ({ ...current, [item.id]: e.target.value }))
                 }
               />
-              <button
-                className="btn-gold"
-                type="button"
-                disabled={busyId === item.id}
-                onClick={() => reply(item.id)}
-              >
-                Resolve and send
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  className="btn-gold"
+                  type="button"
+                  disabled={busyId === item.id}
+                  onClick={() => reply(item.id)}
+                >
+                  Resolve and send
+                </button>
+                <button
+                  className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-muted transition hover:border-danger/40 hover:text-danger disabled:cursor-wait disabled:opacity-60"
+                  type="button"
+                  disabled={busyId === item.id}
+                  onClick={() => dismiss(item.id)}
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
           ) : null}
         </article>

@@ -50,3 +50,30 @@ export async function resolveOwnerDecision(params: {
   if (result.ok) await writeAuditLog({ actor: params.actor, entityType: "Escalation", entityId: escalation.id, action: "resolve", summary: `Resolved escalation ${escalation.referenceCode} through ${params.actor ? "admin" : "verified owner WhatsApp"}`, after: { referenceCode: escalation.referenceCode, resolvedAt: result.escalation.resolvedAt } });
   return result;
 }
+
+/** Closes an escalation with no customer-facing reply — e.g. stale test entries or ones already handled elsewhere. */
+export async function dismissEscalation(params: {
+  escalationId: string;
+  actor?: SessionPayload | null;
+}) {
+  const escalation = await prisma.escalation.findFirst({
+    where: { id: params.escalationId, status: "OPEN" },
+  });
+  if (!escalation) return { ok: false as const, error: "Open escalation not found" };
+
+  const result = await resolveEscalationWithOwnerReply(
+    escalation.id,
+    "Dismissed by admin — no reply sent to customer.",
+  );
+  if (result.ok) {
+    await writeAuditLog({
+      actor: params.actor,
+      entityType: "Escalation",
+      entityId: escalation.id,
+      action: "dismiss",
+      summary: `Dismissed escalation ${escalation.referenceCode} without a customer reply`,
+      after: { referenceCode: escalation.referenceCode, resolvedAt: result.escalation.resolvedAt },
+    });
+  }
+  return result;
+}
