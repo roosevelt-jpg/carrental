@@ -16,6 +16,8 @@ function vehicle(overrides: Partial<Vehicle> = {}): Vehicle {
     depositAmount: new Decimal(2000),
     mediaIds: [],
     photoUrls: [],
+    videoMediaIds: [],
+    videoUrls: [],
     active: true,
     attributes: null,
     mediaUploadedAt: null,

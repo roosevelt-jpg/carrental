@@ -6,6 +6,7 @@ import {
   markMessageRead,
   sendCtaUrlMessage,
   sendImageByMediaId,
+  sendVideoByMediaId,
   isExpiredMediaError,
 } from "@/lib/integrations/whatsapp-client";
 import { processMediaReupload } from "@/lib/queue/jobs/media-reupload";
@@ -60,6 +61,7 @@ export async function deliverAgentReply(params: {
   const inWindow = isWithinCustomerServiceWindow(customer?.lastInboundAt);
   let sentTexts = 0;
   let sentPhotos = 0;
+  let sentVideos = 0;
   let sequence = 0;
 
   const alreadyDelivered = (currentSequence: number) =>
@@ -155,6 +157,43 @@ export async function deliverAgentReply(params: {
     sentPhotos += 1;
   }
 
+  if (params.reply.videoIds.length > 0 && !inWindow) {
+    console.warn(JSON.stringify({
+      msg: "media_send_blocked_outside_customer_service_window",
+      conversationId: params.conversationId,
+      count: params.reply.videoIds.length,
+    }));
+  }
+  for (const videoId of inWindow ? params.reply.videoIds : []) {
+    const currentSequence = sequence++;
+    if (await alreadyDelivered(currentSequence)) {
+      sentVideos += 1;
+      continue;
+    }
+    await sleep(1000);
+    let result;
+    try {
+      result = await sendVideoByMediaId(params.to, videoId);
+    } catch (error) {
+      if (!isExpiredMediaError(error)) throw error;
+      const vehicle = await prisma.vehicle.findFirst({ where: { videoMediaIds: { has: videoId } }, select: { id: true, videoMediaIds: true } });
+      if (!vehicle) throw error;
+      const refreshed = await processMediaReupload({ vehicleId: vehicle.id });
+      const replacement = Array.isArray(refreshed.videoMediaIds) ? refreshed.videoMediaIds[vehicle.videoMediaIds.indexOf(videoId)] : undefined;
+      if (typeof replacement !== "string") throw error;
+      result = await sendVideoByMediaId(params.to, replacement);
+    }
+    await recordOutbound({
+      conversationId: params.conversationId,
+      type: "video",
+      mediaIds: [videoId],
+      result,
+      sourceMessageId: params.sourceMessageId,
+      sequence: currentSequence,
+    });
+    sentVideos += 1;
+  }
+
   for (const text of params.reply.texts.slice(1)) {
     await sleep(betweenMessageDelayMs());
     await sendText(text);
@@ -220,5 +259,5 @@ export async function deliverAgentReply(params: {
     }
   }
 
-  return { sentTexts, sentPhotos, paymentLinks: params.reply.paymentLinks.length };
+  return { sentTexts, sentPhotos, sentVideos, paymentLinks: params.reply.paymentLinks.length };
 }

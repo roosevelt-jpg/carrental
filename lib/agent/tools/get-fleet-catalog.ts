@@ -46,6 +46,7 @@ export async function getFleetCatalog(input: {
       depositAmount: Number(v.depositAmount),
       attributes: v.attributes,
       hasPhotos: v.mediaIds.length > 0 || v.photoUrls.length > 0,
+      hasVideos: v.videoMediaIds.length > 0 || v.videoUrls.length > 0,
     }));
 
   return {

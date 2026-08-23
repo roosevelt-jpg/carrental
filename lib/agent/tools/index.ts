@@ -2,6 +2,7 @@ import { getFleetCatalog } from "@/lib/agent/tools/get-fleet-catalog";
 import { getVehiclePricing } from "@/lib/agent/tools/get-vehicle-pricing";
 import { checkAvailability } from "@/lib/agent/tools/check-availability";
 import { getVehiclePhotos } from "@/lib/agent/tools/get-vehicle-photos";
+import { getVehicleVideos } from "@/lib/agent/tools/get-vehicle-videos";
 import { createQuote } from "@/lib/agent/tools/create-quote";
 import { generatePaymentLink } from "@/lib/agent/tools/generate-payment-link";
 import { getPolicy } from "@/lib/agent/tools/get-policy";
@@ -49,6 +50,8 @@ export async function executeTool(
         });
       case "get_vehicle_photos":
         return await getVehiclePhotos({ vehicle_id: String(input.vehicle_id) });
+      case "get_vehicle_videos":
+        return await getVehicleVideos({ vehicle_id: String(input.vehicle_id) });
       case "create_quote":
         return await createQuote(ctx.conversationId, {
           vehicle_id: String(input.vehicle_id),

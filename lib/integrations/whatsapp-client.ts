@@ -120,6 +120,20 @@ export async function sendImageByMediaId(to: string, mediaId: string, caption?: 
   });
 }
 
+export async function sendVideoByMediaId(to: string, mediaId: string, caption?: string) {
+  const { phoneNumberId } = await requiredWhatsAppCreds();
+  return graphPost(`${phoneNumberId}/messages`, {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "video",
+    video: {
+      id: mediaId,
+      ...(caption ? { caption } : {}),
+    },
+  });
+}
+
 export async function uploadMediaFromUrl(fileUrl: string, mimeType: string) {
   const { accessToken, phoneNumberId } = await requiredWhatsAppCreds();
   const fileRes = await fetch(fileUrl);
@@ -130,7 +144,7 @@ export async function uploadMediaFromUrl(fileUrl: string, mimeType: string) {
   const form = new FormData();
   form.append("messaging_product", "whatsapp");
   form.append("type", mimeType);
-  form.append("file", blob, "vehicle.jpg");
+  form.append("file", blob, `vehicle${filenameExtensionFor(mimeType)}`);
 
   const res = await fetch(
     `https://graph.facebook.com/${WHATSAPP_GRAPH_VERSION}/${phoneNumberId}/media`,
@@ -145,6 +159,14 @@ export async function uploadMediaFromUrl(fileUrl: string, mimeType: string) {
     throw new Error(body.error?.message ?? `Media upload failed (${res.status})`);
   }
   return body.id;
+}
+
+function filenameExtensionFor(mimeType: string): string {
+  if (mimeType.includes("png")) return ".png";
+  if (mimeType.includes("webp")) return ".webp";
+  if (mimeType.includes("mp4")) return ".mp4";
+  if (mimeType.includes("3gpp")) return ".3gp";
+  return ".jpg";
 }
 
 export type DownloadedWhatsAppMedia = {

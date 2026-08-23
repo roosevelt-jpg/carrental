@@ -46,6 +46,7 @@ export function requiredAuthoritativeTools(text: string): Set<string> {
 export type AgentReply = {
   texts: string[];
   mediaIds: string[];
+  videoIds: string[];
   escalated: boolean;
   paymentLinks: Array<{ url: string; amount: number; currency: string }>;
   toolRounds: number;
@@ -119,6 +120,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
     return {
       texts: [escalation.customer_message ?? "I’ve shared that attachment with the team for review."],
       mediaIds: [],
+      videoIds: [],
       escalated: true,
       paymentLinks: [],
       toolRounds: 0,
@@ -133,6 +135,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
     return {
       texts: [escalation.customer_message ?? "Let me check on that and get right back to you."],
       mediaIds: [],
+      videoIds: [],
       escalated: true,
       paymentLinks: [],
       toolRounds: 0,
@@ -142,6 +145,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
   const client = await getClaudeClient();
   const model = await getClaudeModelId();
   const mediaIds: string[] = [];
+  const videoIds: string[] = [];
   const paymentLinks: AgentReply["paymentLinks"] = [];
   let escalated = false;
   let toolRounds = 0;
@@ -198,6 +202,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
         return {
           texts: [fallback.customer_message],
           mediaIds,
+          videoIds,
           escalated: true,
           paymentLinks,
           toolRounds,
@@ -208,6 +213,12 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
         const photos = result as { media_ids?: string[] };
         if (photos.media_ids?.length) {
           mediaIds.push(...photos.media_ids);
+        }
+      }
+      if (toolUse.name === "get_vehicle_videos") {
+        const videos = result as { media_ids?: string[] };
+        if (videos.media_ids?.length) {
+          videoIds.push(...videos.media_ids);
         }
       }
       if (toolUse.name === "generate_payment_link") {
@@ -273,7 +284,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
       conversation_summary: `A factual customer request lacked a verified tool result: ${latestInboundText ?? "unknown request"}`,
       urgency: "high",
     });
-    return { texts: [fallback.customer_message ?? "Let me verify that with the team and get right back to you."], mediaIds, escalated: true, paymentLinks, toolRounds };
+    return { texts: [fallback.customer_message ?? "Let me verify that with the team and get right back to you."], mediaIds, videoIds, escalated: true, paymentLinks, toolRounds };
   }
 
   if (texts.length === 0 && !escalated) {
@@ -287,6 +298,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
     return {
       texts: [fallback.customer_message ?? "Let me check on that and get right back to you."],
       mediaIds,
+      videoIds,
       escalated,
       paymentLinks,
       toolRounds,
@@ -318,6 +330,7 @@ export async function runOrchestrator(conversationId: string): Promise<AgentRepl
   return {
     texts: cleanedTexts,
     mediaIds: [...new Set(mediaIds)],
+    videoIds: [...new Set(videoIds)],
     escalated,
     paymentLinks,
     toolRounds,
