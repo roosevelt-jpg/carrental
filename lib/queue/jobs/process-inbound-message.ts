@@ -195,6 +195,7 @@ export async function processInboundMessage(data: InboundMessageJob) {
       reply = {
         texts: [greeting],
         mediaIds: [],
+        videoIds: [],
         escalated: false,
         paymentLinks: [],
         toolRounds: 0,
@@ -209,6 +210,7 @@ export async function processInboundMessage(data: InboundMessageJob) {
       reply = {
         texts: [escalated.customer_message ?? "I’ve shared that attachment with the team for review."],
         mediaIds: [],
+        videoIds: [],
         escalated: true,
         paymentLinks: [],
         toolRounds: 0,
@@ -239,6 +241,7 @@ export async function processInboundMessage(data: InboundMessageJob) {
       reply = {
         texts: [escalated.customer_message ?? "Let me check on that and get right back to you."],
         mediaIds: [] as string[],
+        videoIds: [] as string[],
         escalated: true,
         paymentLinks: [],
         toolRounds: 0,
@@ -283,6 +286,7 @@ export async function processInboundMessage(data: InboundMessageJob) {
     conversationId: conversation.id,
     replies: delivered.sentTexts,
     photos: delivered.sentPhotos,
+    videos: delivered.sentVideos,
     paymentLinks: delivered.paymentLinks,
     escalated: reply.escalated,
   };

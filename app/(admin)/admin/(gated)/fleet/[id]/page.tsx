@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AvailabilityManager } from "@/components/admin/availability-manager";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
+import { VideoUploader } from "@/components/admin/video-uploader";
 import { VehicleEditor } from "@/components/admin/vehicle-editor";
 import { prisma } from "@/lib/db";
 
@@ -46,6 +47,8 @@ export default async function VehicleDetailPage({ params }: Params) {
       />
 
       <PhotoUploader vehicleId={vehicle.id} photoUrls={vehicle.photoUrls} />
+
+      <VideoUploader vehicleId={vehicle.id} videoUrls={vehicle.videoUrls} />
 
       <AvailabilityManager
         vehicleId={vehicle.id}

@@ -59,6 +59,16 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "get_vehicle_videos",
+    description:
+      "Fetch cached WhatsApp media IDs for a vehicle's videos so they can be sent to the customer. Use when the customer asks for a video or walkthrough of a specific vehicle.",
+    input_schema: {
+      type: "object",
+      properties: { vehicle_id: { type: "string" } },
+      required: ["vehicle_id"],
+    },
+  },
+  {
     name: "create_quote",
     description: "Persist a quote against the current conversation.",
     input_schema: {

@@ -136,6 +136,58 @@ export async function uploadVehiclePhoto(params: {
   };
 }
 
+export async function uploadVehicleVideo(params: {
+  vehicleId: string;
+  bytes: Buffer;
+  contentType: string;
+  originalName: string;
+}): Promise<{ url: string; key: string }> {
+  const ext = extensionFor(params.contentType, params.originalName);
+  const key = `vehicles/${params.vehicleId}/videos/${randomUUID()}${ext}`;
+  const backend = getStorageBackend();
+
+  if (backend === "vercel-blob") {
+    const blob = await put(key, params.bytes, {
+      access: "private",
+      contentType: params.contentType,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      addRandomSuffix: false,
+    });
+    const pathname = blob.pathname || key;
+    return { url: blobDeliveryUrl(pathname), key: pathname };
+  }
+
+  if (backend === "s3") {
+    const bucket = process.env.S3_BUCKET!;
+    await getS3Client().send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: params.bytes,
+        ContentType: params.contentType,
+      }),
+    );
+    const base = process.env.S3_ENDPOINT!.replace(/\/$/, "");
+    return { url: `${base}/${bucket}/${key}`, key };
+  }
+
+  const dir = path.join(
+    process.cwd(),
+    "public",
+    "uploads",
+    "vehicles",
+    params.vehicleId,
+    "videos",
+  );
+  await mkdir(dir, { recursive: true });
+  const filename = `${randomUUID()}${ext}`;
+  await writeFile(path.join(dir, filename), params.bytes);
+  return {
+    url: `${getAppBaseUrl()}/uploads/vehicles/${params.vehicleId}/videos/${filename}`,
+    key: `local:${params.vehicleId}/videos/${filename}`,
+  };
+}
+
 export async function uploadCmsAsset(params: {
   bytes: Buffer;
   contentType: string;
